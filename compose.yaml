@@ -9,6 +9,7 @@ services:
       DB_NAME: ${DB_NAME:-tile_expert}
       DB_USER: ${DB_USER:-tile}
       DB_PASSWORD: ${DB_PASSWORD:-local_dev_password}
+      SOAP_PUBLIC_URL: ${SOAP_PUBLIC_URL:-http://localhost:${APP_PORT:-8080}/soap}
     depends_on:
       db:
         condition: service_healthy

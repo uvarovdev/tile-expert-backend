@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:o="urn:tile-expert:orders">
+  <soap:Body><o:CreateOrder>
+    <o:name>Bathroom renovation</o:name><o:locale>it-IT</o:locale><o:pay_type>1</o:pay_type><o:currency>EUR</o:currency>
+    <o:description>Ceramic tiles</o:description>
+    <o:items><o:item><o:article_id>123</o:article_id><o:amount>1.8</o:amount><o:price>59.99</o:price><o:weight>2</o:weight><o:packaging_count>1</o:packaging_count><o:pallet>0</o:pallet><o:packaging>1</o:packaging></o:item></o:items>
+  </o:CreateOrder></soap:Body>
+</soap:Envelope>

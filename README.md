@@ -15,6 +15,9 @@ API: http://localhost:8080. Ports are configurable in `.env`.
 
 - `GET /health` — database readiness.
 - `GET /api/price?factory=marca-corona&collection=arteseta&article=k263-arteseta-camoscio-s000628660` — retail price in EUR.
+- `GET /api/orders/statistics?group_by=month&page=1&per_page=20` — grouped order counts.
+- `GET /api/orders/1` — order detail.
+- `POST /soap` and `GET /soap?wsdl` — SOAP order creation.
 
 See [database review](docs/database.md). Synthetic data only. The database initializes on a new volume. Local development service; not for production exposure.
 
