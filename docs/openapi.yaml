@@ -1,0 +1,278 @@
+openapi: 3.0.3
+info:
+  title: Tile Expert backend test task
+  version: 1.0.0
+servers:
+  - url: http://localhost:{port}
+    variables:
+      port:
+        default: '8080'
+paths:
+  /health:
+    get:
+      summary: Database readiness
+      responses:
+        '200': {description: Ready}
+        '500': {description: Database unavailable}
+  /api/price:
+    get:
+      summary: Current Italian retail price in EUR (VAT included, excluding bulk discounts)
+      parameters:
+        - {name: factory, in: query, required: true, schema: {type: string, minLength: 1, maxLength: 200, pattern: "^[a-z0-9][a-z0-9-]{0,199}$"}, example: marca-corona}
+        - {name: collection, in: query, required: true, schema: {type: string, minLength: 1, maxLength: 200, pattern: "^[a-z0-9][a-z0-9-]{0,199}$"}, example: arteseta}
+        - {name: article, in: query, required: true, schema: {type: string, minLength: 1, maxLength: 200, pattern: "^[a-z0-9][a-z0-9-]{0,199}$"}, example: k263-arteseta-camoscio-s000628660}
+      responses:
+        '200':
+          description: Retail price
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [price, factory, collection, article]
+                properties:
+                  price: {type: number, example: 59.99}
+                  factory: {type: string, example: marca-corona}
+                  collection: {type: string, example: arteseta}
+                  article: {type: string, example: k263-arteseta-camoscio-s000628660}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '502':
+          description: Upstream unavailable or price cannot be identified
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '503':
+          description: Price browser busy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/orders/statistics:
+    get:
+      summary: Number of orders by UTC calendar period, newest first
+      parameters:
+        - {name: group_by, in: query, schema: {type: string, enum: [day, month, year], default: month}}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PerPage'}
+      responses:
+        '200':
+          description: Paginated periods (total is number of periods)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/Pagination'}
+                  - type: object
+                    properties:
+                      group_by: {type: string}
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            period: {type: string, example: '2026-01'}
+                            count: {type: integer, example: 2}
+        '400': {$ref: '#/components/responses/Invalid'}
+  /api/orders/{id}:
+    get:
+      summary: One order with its articles, excluding dedicated personal and secret fields
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
+      responses:
+        '200':
+          description: Order details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {type: integer}
+                  name: {type: string}
+                  number: {type: string, nullable: true}
+                  status: {type: integer}
+                  description: {type: string, nullable: true}
+                  locale: {type: string}
+                  currency: {type: string}
+                  pay_type: {type: integer}
+                  create_date: {type: string}
+                  update_date: {type: string, nullable: true}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: integer}
+                        article_id: {type: integer, nullable: true}
+                        amount: {type: string}
+                        price: {type: string}
+                        price_eur: {type: string, nullable: true}
+                        currency: {type: string, nullable: true}
+                        measure: {type: string, nullable: true}
+                        weight: {type: string}
+                        packaging_count: {type: string}
+                        pallet: {type: string}
+                        packaging: {type: string}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/orders/search:
+    get:
+      summary: Manticore full-text and wildcard search over name, description and number
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string, maxLength: 200}, example: "*tese*", description: "Words or wildcard terms with at least three characters; * alone lists all indexed orders."}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PerPage'}
+      responses:
+        '200':
+          description: Paginated search results, maximum window 10000
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/Pagination'}
+                  - type: object
+                    properties:
+                      total_relation: {type: string, enum: [eq, gte]}
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: {type: integer}
+                            name: {type: string}
+                            description: {type: string}
+                            number: {type: string}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '503':
+          description: Search unavailable
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /soap:
+    get:
+      summary: WSDL for SOAP 1.1 CreateOrder
+      parameters:
+        - name: wsdl
+          in: query
+          required: true
+          allowEmptyValue: true
+          description: The presence of this parameter selects the WSDL. Its value is ignored.
+          schema:
+            type: string
+            default: '1'
+      responses:
+        '200':
+          description: WSDL XML (the SOAP address reflects the configured public URL)
+          content:
+            text/xml:
+              schema:
+                type: object
+                xml:
+                  name: definitions
+                  namespace: http://schemas.xmlsoap.org/wsdl/
+              example: |
+                <?xml version="1.0" encoding="UTF-8"?>
+                <definitions xmlns="http://schemas.xmlsoap.org/wsdl/" xmlns:tns="urn:tile-expert:orders" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" targetNamespace="urn:tile-expert:orders" name="Orders">
+                  <types><xsd:schema targetNamespace="urn:tile-expert:orders" elementFormDefault="qualified">
+                    <xsd:complexType name="OrderItem"><xsd:sequence>
+                      <xsd:element name="article_id" type="xsd:long"/>
+                      <xsd:element name="amount" type="xsd:string"/><xsd:element name="price" type="xsd:string"/>
+                      <xsd:element name="weight" type="xsd:string"/><xsd:element name="packaging_count" type="xsd:string"/>
+                      <xsd:element name="pallet" type="xsd:string"/><xsd:element name="packaging" type="xsd:string"/>
+                    </xsd:sequence></xsd:complexType>
+                    <xsd:element name="CreateOrder"><xsd:complexType><xsd:sequence>
+                      <xsd:element name="name" type="xsd:string"/><xsd:element name="locale" type="xsd:string"/>
+                      <xsd:element name="pay_type" type="xsd:int"/><xsd:element name="currency" type="xsd:string" minOccurs="0"/>
+                      <xsd:element name="description" type="xsd:string" minOccurs="0"/>
+                      <xsd:element name="items" minOccurs="0"><xsd:complexType><xsd:sequence>
+                        <xsd:element name="item" type="tns:OrderItem" minOccurs="0" maxOccurs="100"/>
+                      </xsd:sequence></xsd:complexType></xsd:element>
+                    </xsd:sequence></xsd:complexType></xsd:element>
+                    <xsd:element name="CreateOrderResponse"><xsd:complexType><xsd:sequence><xsd:element name="id" type="xsd:long"/></xsd:sequence></xsd:complexType></xsd:element>
+                  </xsd:schema></types>
+                  <message name="CreateOrderRequest"><part name="parameters" element="tns:CreateOrder"/></message>
+                  <message name="CreateOrderResponse"><part name="parameters" element="tns:CreateOrderResponse"/></message>
+                  <portType name="OrdersPortType"><operation name="CreateOrder"><input message="tns:CreateOrderRequest"/><output message="tns:CreateOrderResponse"/></operation></portType>
+                  <binding name="OrdersBinding" type="tns:OrdersPortType"><soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/><operation name="CreateOrder"><soap:operation soapAction="urn:tile-expert:orders#CreateOrder"/><input><soap:body use="literal"/></input><output><soap:body use="literal"/></output></operation></binding>
+                  <service name="OrdersService"><port name="OrdersPort" binding="tns:OrdersBinding"><soap:address location="http://localhost:8080/soap"/></port></service>
+                </definitions>
+    post:
+      summary: Create an order with optional articles using SOAP 1.1
+      description: Sends a SOAP envelope. See GET /soap?wsdl for the complete SOAP contract.
+      parameters:
+        - {name: SOAPAction, in: header, schema: {type: string, default: 'urn:tile-expert:orders#CreateOrder'}}
+      requestBody:
+        required: true
+        content:
+          text/xml:
+            schema:
+              type: object
+              xml:
+                name: Envelope
+                namespace: http://schemas.xmlsoap.org/soap/envelope/
+            example: |
+              <?xml version="1.0" encoding="UTF-8"?>
+              <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:o="urn:tile-expert:orders">
+                <soap:Body><o:CreateOrder>
+                  <o:name>Bathroom renovation</o:name><o:locale>it-IT</o:locale><o:pay_type>1</o:pay_type><o:currency>EUR</o:currency>
+                  <o:description>Ceramic tiles</o:description>
+                  <o:items><o:item><o:article_id>123</o:article_id><o:amount>1.8</o:amount><o:price>59.99</o:price><o:weight>2</o:weight><o:packaging_count>1</o:packaging_count><o:pallet>0</o:pallet><o:packaging>1</o:packaging></o:item></o:items>
+                </o:CreateOrder></soap:Body>
+              </soap:Envelope>
+      responses:
+        '200':
+          description: SOAP response containing the new order ID
+          content:
+            text/xml:
+              schema:
+                type: object
+                xml:
+                  name: Envelope
+                  namespace: http://schemas.xmlsoap.org/soap/envelope/
+              example: |
+                <?xml version="1.0" encoding="UTF-8"?>
+                <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:o="urn:tile-expert:orders">
+                  <soap:Body><o:CreateOrderResponse><o:id>17</o:id></o:CreateOrderResponse></soap:Body>
+                </soap:Envelope>
+        '500':
+          description: SOAP Fault
+          content:
+            text/xml:
+              schema:
+                type: object
+                xml:
+                  name: Envelope
+                  namespace: http://schemas.xmlsoap.org/soap/envelope/
+              example: |
+                <?xml version="1.0" encoding="UTF-8"?>
+                <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+                  <soap:Body><soap:Fault><faultcode>soap:Client</faultcode><faultstring>Invalid SOAP request</faultstring></soap:Fault></soap:Body>
+                </soap:Envelope>
+components:
+  parameters:
+    Page: {name: page, in: query, schema: {type: integer, minimum: 1, maximum: 100000, default: 1}}
+    PerPage: {name: per_page, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+  schemas:
+    Pagination:
+      type: object
+      required: [page, per_page, total, total_pages, data]
+      properties:
+        page: {type: integer}
+        per_page: {type: integer}
+        total: {type: integer}
+        total_pages: {type: integer}
+        data: {type: array, items: {}}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
+  responses:
+    Invalid:
+      description: Invalid request
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}

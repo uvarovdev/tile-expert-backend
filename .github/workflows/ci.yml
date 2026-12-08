@@ -1,0 +1,17 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker compose up -d --build --wait --wait-timeout 180
+      - run: docker compose exec -T app sh -c 'find src public bin tests -name "*.php" -print0 | xargs -0 -n1 php -l'
+      - run: docker compose exec -T app php tests/unit.php
+      - run: docker compose exec -T app php tests/integration.php
+      - if: failure()
+        run: docker compose logs --no-color
+      - if: always()
+        run: docker compose down -v

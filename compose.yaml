@@ -5,11 +5,11 @@ services:
       - "127.0.0.1:${APP_PORT:-8080}:80"
     environment: &app-env
       DB_HOST: db
-      PRICE_BROWSER_URL: http://browser:3000
       DB_NAME: ${DB_NAME:-tile_expert}
       DB_USER: ${DB_USER:-tile}
       DB_PASSWORD: ${DB_PASSWORD:-local_dev_password}
       SEARCH_URL: http://search:9308
+      PRICE_BROWSER_URL: http://browser:3000
       SOAP_PUBLIC_URL: ${SOAP_PUBLIC_URL:-http://localhost:${APP_PORT:-8080}/soap}
     depends_on:
       db:
@@ -63,6 +63,14 @@ services:
       search:
         condition: service_started
     restart: unless-stopped
+  swagger:
+    image: swaggerapi/swagger-ui:v5.17.14
+    ports:
+      - "127.0.0.1:${SWAGGER_PORT:-8081}:8080"
+    environment:
+      SWAGGER_JSON: /spec/openapi.yaml
+    volumes:
+      - ./docs/openapi.yaml:/spec/openapi.yaml:ro
 volumes:
   db-data:
   search-data:
