@@ -1,0 +1,13 @@
+.env
+/vendor/
+*.log
+
+# Local diagnostics and captured third-party pages (may contain session data).
+/diagnose-price.php
+/tile-price.html
+/collection.html
+/product-source.html
+/view-source_*.html
+/*.zip
+/*.bundle
+/browser/node_modules/
