@@ -3,12 +3,13 @@ services:
     build: .
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:80"
-    environment:
+    environment: &app-env
       DB_HOST: db
       PRICE_BROWSER_URL: http://browser:3000
       DB_NAME: ${DB_NAME:-tile_expert}
       DB_USER: ${DB_USER:-tile}
       DB_PASSWORD: ${DB_PASSWORD:-local_dev_password}
+      SEARCH_URL: http://search:9308
       SOAP_PUBLIC_URL: ${SOAP_PUBLIC_URL:-http://localhost:${APP_PORT:-8080}/soap}
     depends_on:
       db:
@@ -46,5 +47,22 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+  search:
+    image: manticoresearch/manticore:6.3.6
+    ports:
+      - "127.0.0.1:${SEARCH_PORT:-9308}:9308"
+    volumes:
+      - search-data:/var/lib/manticore
+  indexer:
+    build: .
+    command: [php, /app/bin/indexer.php]
+    environment: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
+      search:
+        condition: service_started
+    restart: unless-stopped
 volumes:
   db-data:
+  search-data:

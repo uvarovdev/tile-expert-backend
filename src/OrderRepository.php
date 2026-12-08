@@ -19,6 +19,7 @@ final readonly class OrderRepository
             foreach ($order['items'] as $item) {
                 $stmt->execute([$id, $item['article_id'], $item['amount'], $item['price'], $item['weight'], $item['packaging_count'], $item['pallet'], $item['packaging'], $order['currency']]);
             }
+            $this->db->prepare('INSERT INTO search_outbox (order_id) VALUES (?)')->execute([$id]);
             $this->db->commit();
             return $id;
         } catch (Throwable $error) {

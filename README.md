@@ -18,6 +18,7 @@ API: http://localhost:8080. Ports are configurable in `.env`.
 - `GET /api/orders/statistics?group_by=month&page=1&per_page=20` — grouped order counts.
 - `GET /api/orders/1` — order detail.
 - `POST /soap` and `GET /soap?wsdl` — SOAP order creation.
+- `GET /api/orders/search?q=arte%2A` — Manticore wildcard search.
 
 See [database review](docs/database.md). Synthetic data only. The database initializes on a new volume. Local development service; not for production exposure.
 

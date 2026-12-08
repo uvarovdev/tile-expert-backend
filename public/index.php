@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-use App\{ApiException, Database, OrderRepository, Pagination, PriceService, SoapOrders};
+use App\{ApiException, Database, OrderRepository, Pagination, PriceService, SearchService, SoapOrders};
 require dirname(__DIR__) . '/src/bootstrap.php';
 
 header('X-Content-Type-Options: nosniff');
@@ -43,6 +43,7 @@ try {
         $path === '/health' => ['status' => Database::connect()->query('SELECT 1')->fetchColumn() ? 'ok' : 'unavailable'],
         $path === '/api/price' => (new PriceService())->get($_GET),
         $path === '/api/orders/statistics' => (new OrderRepository(Database::connect()))->statistics(is_string($_GET['group_by'] ?? 'month') ? ($_GET['group_by'] ?? 'month') : '', Pagination::fromQuery($_GET)),
+        $path === '/api/orders/search' => (new SearchService())->search($_GET),
         preg_match('~^/api/orders/([1-9][0-9]{0,18})$~D', $path, $matches) === 1 => (new OrderRepository(Database::connect()))->get(filter_var($matches[1], FILTER_VALIDATE_INT) ?: throw new ApiException(400, 'Invalid order ID')),
         default => throw new ApiException(404, 'Endpoint not found'),
     };

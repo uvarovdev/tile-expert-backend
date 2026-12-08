@@ -6,3 +6,4 @@ INSERT INTO orders (hash,token,number,name,description,pay_type,locale,create_da
 (MD5('demo-4'),SHA2('demo-user-4',256),'DEMO-004','Hall renovation','Stone tiles',1,'it-IT','2026-02-02 10:00:00'),
 (MD5('demo-5'),SHA2('demo-user-5',256),'DEMO-005','Arteseta tiles','Mosaic decoration',1,'it-IT','2025-01-01 00:00:00'),
 (MD5('demo-6'),SHA2('demo-user-6',256),'DEMO-006','Terrace renovation','Porcelain tiles',1,'it-IT','2024-02-29 23:59:59');
+INSERT INTO search_outbox (order_id) SELECT id FROM orders;

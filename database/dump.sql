@@ -104,3 +104,7 @@ CREATE TABLE orders_article (
     KEY idx_articles_article (article_id),
     CONSTRAINT fk_articles_order FOREIGN KEY (orders_id) REFERENCES orders(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE search_outbox (
+    order_id INT PRIMARY KEY,
+    CONSTRAINT fk_outbox_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

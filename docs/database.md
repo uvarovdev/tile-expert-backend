@@ -20,6 +20,6 @@ Source: https://gitlab.com/tile-expert-test-tasks/backend/-/raw/main/dump.sql (s
 - The wide orders table contains several sets of delivery dates and large infrequently accessed payloads. Consider splitting into 1:1 delivery/payment/customer snapshot tables if profiling justifies it. Historical addresses, order-item prices and exchange rates must not change when live catalog/customer data changes.
 - Do not blindly convert `warehouse_data` or `bank_details` to JSON. Inspect actual formats first. Banking details require restricted access, encryption and retention controls. Consider actor/status-transition history for production.
 
-No external user/country/address tables were supplied.
+The search implementation adds a small `search_outbox` table; it tracks order IDs pending indexing, not a second source of order data. No external user/country/address tables were supplied.
 
 Before migrating existing data, back up the database, audit orphans, duplicates, rounding changes, ranges, collations, unknown enum values and time zones; reconcile row counts and monetary aggregates. No real-data migration is claimed.
