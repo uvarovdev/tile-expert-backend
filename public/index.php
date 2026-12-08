@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-use App\{ApiException, Database};
+use App\{ApiException, Database, PriceService};
 require dirname(__DIR__) . '/src/bootstrap.php';
 
 header('X-Content-Type-Options: nosniff');
@@ -15,6 +15,7 @@ try {
     if ($method !== 'GET') { throw new ApiException(405, 'Method not allowed'); }
     $result = match (true) {
         $path === '/health' => ['status' => Database::connect()->query('SELECT 1')->fetchColumn() ? 'ok' : 'unavailable'],
+        $path === '/api/price' => (new PriceService())->get($_GET),
         default => throw new ApiException(404, 'Endpoint not found'),
     };
     header('Content-Type: application/json; charset=utf-8');

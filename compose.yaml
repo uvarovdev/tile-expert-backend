@@ -5,6 +5,7 @@ services:
       - "127.0.0.1:${APP_PORT:-8080}:80"
     environment:
       DB_HOST: db
+      PRICE_BROWSER_URL: http://browser:3000
       DB_NAME: ${DB_NAME:-tile_expert}
       DB_USER: ${DB_USER:-tile}
       DB_PASSWORD: ${DB_PASSWORD:-local_dev_password}
@@ -16,6 +17,15 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+  browser:
+    build: ./browser
+    init: true
+    shm_size: 256m
+    healthcheck:
+      test: [CMD, node, -e, 'fetch("http://127.0.0.1:3000/health").then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))']
+      interval: 10s
+      timeout: 5s
+      retries: 5
   db:
     image: mysql:8.4
     environment:
